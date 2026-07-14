@@ -35,9 +35,7 @@ def dijkstra(graph, source):
     previous = {city_id: None for city_id in graph.get_all_cities()}  # to rebuild the path later
 
     heap = MinHeap()
-    for city_id in graph.get_all_cities():
-        dist = 0 if city_id == source else float("inf")
-        heap.push(City(city_id, str(city_id), 0, 0, 0, distance=dist))
+    heap.push(City(source, str(source), 0, 0, 0, distance=0))
 
     visited = set()
 
@@ -47,6 +45,8 @@ def dijkstra(graph, source):
 
         if current_id in visited:
             continue  # already found the shortest path to this one, skip
+        if current.distance > distances[current_id]:
+            continue  # stale entry - a shorter path was already found and processed
         visited.add(current_id)
 
         for neighbor_id, weight in graph.get_neighbors(current_id):
@@ -57,7 +57,7 @@ def dijkstra(graph, source):
             if new_distance < distances[neighbor_id]:
                 distances[neighbor_id] = new_distance
                 previous[neighbor_id] = current_id
-                heap.decrease_key(neighbor_id, new_distance)
+                heap.push(City(neighbor_id, str(neighbor_id), 0, 0, 0, distance=new_distance))
 
     return distances, previous
 
@@ -72,9 +72,6 @@ def get_path(previous, target):
     path.reverse()
     return path
 
-
-# Runs only when you execute this file directly:
-# python task2_graph_algorithms\dijkstra.py
 if __name__ == "__main__":
     g = Graph(directed=True)
 
