@@ -16,7 +16,7 @@ from min_heap import MinHeap
 
 RESULTS_DIR = os.path.join(os.path.dirname(__file__), "results")
 SIZES = [100, 1000, 10000]
-SAMPLE_SIZE = 200  # how many search/delete operations we time, per test
+SAMPLE_SIZE = 200  # how many search/delete/peek operations we time, per test
 
 
 def make_cities(n, sorted_order=False):
@@ -76,7 +76,7 @@ def time_hash_table(cities, ids_to_test):
     return insert_time, search_time, delete_time
 
 
-def time_heap(cities):
+def time_heap(cities, num_peeks=200):
     heap = MinHeap()
 
     start = time.perf_counter()
@@ -84,12 +84,14 @@ def time_heap(cities):
         heap.push(c)
     insert_time = time.perf_counter() - start
 
+    # peek is the fair comparison to tree/hash "search" - O(1), doesn't
+    # remove anything, so we can call it repeatedly like the other tests do
     start = time.perf_counter()
-    while not heap.is_empty():
-        heap.pop()
-    pop_time = time.perf_counter() - start
+    for _ in range(num_peeks):
+        heap.peek()
+    peek_time = time.perf_counter() - start
 
-    return insert_time, pop_time
+    return insert_time, peek_time
 
 
 def run_all_benchmarks():
@@ -117,15 +119,15 @@ def run_all_benchmarks():
         print(f"HashTable  n={n:6d}  insert={ins:.4f}s  search={srch:.4f}s")
 
         # Min-Heap
-        ins, pop = time_heap(cities)
-        rows.append(["MinHeap", n, ins, pop, None, None])
-        print(f"MinHeap    n={n:6d}  insert={ins:.4f}s  pop={pop:.4f}s")
+        ins, peek = time_heap(cities)
+        rows.append(["MinHeap", n, ins, peek, None, None])
+        print(f"MinHeap    n={n:6d}  insert={ins:.4f}s  peek={peek:.4f}s")
 
     # save results to a CSV file
     csv_path = os.path.join(RESULTS_DIR, "benchmark_results.csv")
     with open(csv_path, "w", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["structure", "n", "insert_time", "search_or_pop_time", "delete_time", "height"])
+        writer.writerow(["structure", "n", "insert_time", "search_or_peek_time", "delete_time", "height"])
         writer.writerows(rows)
     print(f"\nSaved results to {csv_path}")
 
@@ -171,7 +173,7 @@ def make_graphs(rows):
     axes[0].set_xscale("log")
     axes[0].legend()
 
-    axes[1].set_title("Search time vs n")
+    axes[1].set_title("Search time vs n (MinHeap: peek time)")
     axes[1].set_xlabel("n")
     axes[1].set_ylabel("time (seconds)")
     axes[1].set_xscale("log")
